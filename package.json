@@ -1,0 +1,18 @@
+{
+  "name": "nanwan-rampage",
+  "version": "2.4.0",
+  "description": "南湾大破坏，街机驾驶单机网页游戏",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "release": "node build.mjs --release",
+    "test": "node test/city-layout.mjs && node test/city-crossings.mjs && node test/ramps.mjs && node test/winch.mjs && node test/air.mjs && node test/supplies.mjs && node test/pursuit.mjs && node test/skyhook.mjs && node test/mods.mjs && node test/rules.mjs && node test/twins.mjs && node test/vault.mjs && node test/campaign.mjs && node test/smash.mjs && node test/ambush.mjs && node test/quarry.mjs && node test/storm.mjs && node test/neon.mjs && node test/economy.mjs && node test/magnet.mjs && node test/pan.mjs && node test/dispatch.mjs && node test/dispatch-pressure.mjs && node test/escape.mjs && node test/progression.mjs && node test/saves.mjs && node test/fracture.mjs",
+    "chapters": "node build.mjs --test && python test/chapters.py && python test/five.py && python test/unlock.py && python test/showcase.py",
+    "impact": "node build.mjs --test && python test/counter.py && python test/wrecks.py && python test/dispatch-render.py",
+    "qa": "node build.mjs --test && python test/live.py && node build.mjs --release && python test/release.py && python test/pack.py"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

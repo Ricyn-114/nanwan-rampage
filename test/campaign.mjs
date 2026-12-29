@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {Game,defaultProfile,repairProfile,settle,coatings} from '../src/game.mjs';
+import {trial} from '../src/trial.mjs';
+import {Cues} from '../src/cues.mjs';
+import {action} from '../src/chapters.mjs';
+
+const old=repairProfile({bank:21700,wins:2,runs:4,best:19000,armor:1,paint:3,guideSeen:true});
+assert.equal(old.cleared,1);assert.equal(old.best1,19000);assert.equal(old.bank,21700);
+assert.equal(old.visits1,4);assert.equal(old.paint,3);
+assert.equal(new Game().bounty,undefined);
+const repeat=new Game(old),job=repeat.bounty;
+repeat[job.stat]=job.goal;repeat.step();
+assert.equal(job.paid,true);assert.ok(repeat.supplies[job.reward]>0);
+const earned=repeat.earned;
+repeat.step();assert.equal(repeat.earned,earned);
+repeat.finish('caught');settle(old,repeat);
+assert.notEqual(new Game(old).bounty.choice,job.choice);
+const saved=repairProfile({...old,chapter:3,paint:7,cleared:7,cueMode:2});
+assert.equal(saved.paint,7);assert.equal(coatings[7].locked(saved),false);
+assert.equal(repairProfile({...old,paint:7}).paint,0);
+assert.equal(repairProfile({chapter:8,cueMode:19}).chapter,1);
+assert.equal(trial(saved,1).stage,1);
+assert.equal(trial(saved,1).bounty,undefined);
+assert.notEqual(new Game({...saved,chapter:2,visits2:1}).car.x,new Game({...saved,chapter:2,visits2:0}).car.x);
+
+// Use a fake timebase for pause/resume and the safety cap on a long custom clip.
+const cues=new Cues(),starts=[];
+const node=()=>({connect(){return this},start(...args){starts.push(args)},stop(){},
+ gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){},value:.3}});
+cues.ctx={currentTime:1,createGain:node,createBufferSource:node};
+cues.stock={critical:{duration:90},failed:{duration:4.14}};
+const g=new Game(defaultProfile()),m=g.mission;
+g.hitVan(g.vans[0],2,'boost');
+assert.match(action(m),/B/);
+m.toggle(g);cues.update(g,.58,0);
+assert.equal(cues.reason,'branch');assert.equal(cues.song.n.loopEnd,25);
+assert.equal(cues.song.n.loop,true);assert.deepEqual(starts.at(-1),[1,0]);
+cues.ctx.currentTime=59.5;cues.halt();cues.ctx.currentTime=99;
+cues.update(g,.58,0);assert.deepEqual(starts.at(-1),[99,8.5]);
+g.hitVan(g.vans[1],4,'chain');cues.update(g,.58,0);
+assert.ok(cues.song&&m.double);
+const song=cues.song;
+cues.ctx.currentTime+=27;g.hp=10;cues.update(g,.58,0);
+assert.equal(cues.song,song);assert.equal(cues.reason,'low');
+g.hp=80;cues.update(g,.58,0);
+assert.equal(cues.song,song);assert.equal(cues.reason,'branch');
+cues.update(g,.58,1);
+assert.ok(!cues.song&&cues.complete);
+const next=new Game();next.hp=25;
+cues.update(next,.58,2);assert.ok(!cues.song);
+cues.update(next,0,1);assert.ok(!cues.song);
+cues.update(next,.58,1);assert.ok(cues.song);
+next.finish('wrecked');cues.update(next,.58,1);cues.fail(next);cues.fail(next);
+assert.ok(!cues.song&&cues.ending);assert.equal(starts.length,4);
+cues.halt(true);assert.ok(cues.ending);cues.halt();assert.equal(cues.ending,null);
+console.log('PASS legacy saves, replay bounties, livery, route B, 25-second loop, failure once');
